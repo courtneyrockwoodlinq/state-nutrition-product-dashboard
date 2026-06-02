@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>State Nutrition Product Space — Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #f7f8fa;
+    --card: #ffffff;
+    --ink: #1f2937;
+    --muted: #6b7280;
+    --line: #e5e7eb;
+    --accent: #2563eb;
+    --cts: #2563eb;
+    --egrants: #059669;
+    --dis: #7c3aed;
+    --fdp: #d97706;
+    --mc: #dc2626;
+    --lda: #0891b2;
+    --doc: #6b7280;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  header {
+    background: white;
+    border-bottom: 1px solid var(--line);
+    padding: 20px 28px;
+  }
+  header h1 { margin: 0 0 4px 0; font-size: 20px; font-weight: 600; }
+  header .sub { color: var(--muted); font-size: 13px; }
+  main { padding: 24px 28px; max-width: 1400px; margin: 0 auto; }
+  .row { display: grid; gap: 16px; margin-bottom: 16px; }
+  .row-4 { grid-template-columns: repeat(4, 1fr); }
+  .row-2 { grid-template-columns: 1fr 1fr; }
+  .row-1 { grid-template-columns: 1fr; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 16px 18px;
+  }
+  .kpi .label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .kpi .value { font-size: 26px; font-weight: 700; margin-top: 4px; }
+  .kpi .meta { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .card h2 {
+    margin: 0 0 12px 0;
+    font-size: 14px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+  }
+  .chart-wrap { position: relative; height: 320px; }
+  .chart-wrap.tall { height: 520px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  th { font-weight: 600; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; cursor: pointer; user-select: none; }
+  th:hover { color: var(--ink); }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  tr:hover td { background: #f9fafb; }
+  .filter-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .filter-bar input, .filter-bar select {
+    border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; font-size: 13px;
+  }
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 500;
+    background: #eef2ff;
+    color: #3730a3;
+    margin-right: 4px;
+  }
+  .caveat {
+    background: #fef3c7;
+    border-left: 3px solid #d97706;
+    padding: 10px 14px;
+    font-size: 13px;
+    border-radius: 4px;
+    margin-bottom: 16px;
+    color: #78350f;
+  }
+  .caveat strong { color: #78350f; }
+  .roadmap-section { margin-top: 24px; }
+  .product-roadmap {
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 18px;
+    margin-bottom: 14px;
+  }
+  .product-roadmap h3 {
+    margin: 0 0 4px 0;
+    font-size: 15px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .product-roadmap .arr-pill {
+    background: #f3f4f6;
+    color: var(--muted);
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-weight: 500;
+  }
+  .product-roadmap .swimlane {
+    display: grid;
+    grid-template-columns: 1fr 1.6fr;
+    gap: 12px;
+    margin-top: 12px;
+  }
+  .lane {
+    background: #f9fafb;
+    border-radius: 6px;
+    padding: 12px;
+  }
+  .lane h4 {
+    margin: 0 0 8px 0;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+  }
+  .step-chain {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  .step {
+    background: white;
+    border: 1px solid var(--line);
+    padding: 6px 10px;
+    border-radius: 4px;
+    font-size: 12px;
+    position: relative;
+  }
+  .step.cts { border-left: 3px solid var(--cts); }
+  .step.egrants { border-left: 3px solid var(--egrants); }
+  .step.dis { border-left: 3px solid var(--dis); }
+  .step.fdp { border-left: 3px solid var(--fdp); }
+  .step.mc { border-left: 3px solid var(--mc); }
+  .step.lda { border-left: 3px solid var(--lda); }
+  .arrow { color: var(--muted); font-size: 14px; }
+  .northstar {
+    background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+    border: 1px solid #fbbf24;
+    padding: 12px;
+    border-radius: 6px;
+    color: #78350f;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  .northstar [contenteditable] { white-space: pre-line; }
+  .northstar .label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #92400e;
+    font-weight: 700;
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .star { display: inline-block; }
+  .source-note {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .legend-item { display: flex; align-items: center; gap: 6px; }
+  .legend-swatch { width: 10px; height: 10px; border-radius: 2px; }
+
+  /* Editable elements */
+  [contenteditable="true"] {
+    outline: none;
+    transition: background 0.15s, box-shadow 0.15s;
+    border-radius: 3px;
+    padding: 1px 3px;
+    margin: -1px -3px;
+  }
+  [contenteditable="true"]:hover { background: rgba(37,99,235,0.06); }
+  [contenteditable="true"]:focus { background: white; box-shadow: 0 0 0 2px var(--accent); }
+  .editable-hint { font-size: 10px; color: var(--muted); opacity: 0; transition: opacity 0.15s; margin-left: 6px; font-style: italic; font-weight: normal; text-transform: none; letter-spacing: 0; display: none; }
+  body.edit-mode .editable-hint { display: inline; }
+  body.edit-mode .lane:hover .editable-hint, body.edit-mode .northstar:hover .editable-hint { opacity: 1; }
+  body:not(.edit-mode) .add-step-btn, body:not(.edit-mode) .delete-btn { display: none; }
+  .step { display: inline-flex; align-items: center; gap: 6px; }
+  .step .step-text { flex: 1; }
+  .step .delete-btn {
+    width: 14px; height: 14px; border-radius: 50%; border: none;
+    background: transparent; color: var(--muted); cursor: pointer;
+    font-size: 14px; line-height: 1; padding: 0; opacity: 0;
+    transition: opacity 0.15s, color 0.15s;
+  }
+  .step:hover .delete-btn { opacity: 0.8; }
+  .step .delete-btn:hover { color: var(--mc); opacity: 1; }
+  .add-step-btn {
+    border: 1px dashed var(--line); background: white; color: var(--muted);
+    padding: 6px 12px; border-radius: 4px; font-size: 12px; cursor: pointer;
+    transition: all 0.15s;
+  }
+  .add-step-btn:hover { border-color: var(--accent); color: var(--accent); background: rgba(37,99,235,0.04); }
+  .roadmap-toolbar {
+    display: flex; gap: 8px; align-items: center;
+    padding: 8px 12px; background: #1f2937; color: white;
+    border-radius: 6px; margin-bottom: 12px; font-size: 12px;
+  }
+  .toolbar-btn {
+    background: rgba(255,255,255,0.1); color: white; border: 1px solid rgba(255,255,255,0.2);
+    padding: 4px 10px; border-radius: 4px; cursor: pointer; font-size: 11px;
+  }
+  .toolbar-btn:hover { background: rgba(255,255,255,0.2); }
+  .save-indicator { color: #6ee7b7; font-size: 11px; opacity: 0; transition: opacity 0.2s; }
+  .save-indicator.show { opacity: 1; }
+
+  /* Seasonality timeline */
+  .seasonality {
+    margin-top: 12px;
+    padding: 12px;
+    background: #fafbfc;
+    border-radius: 6px;
+    border: 1px solid var(--line);
+  }
+  .seasonality h4 {
+    margin: 0 0 10px 0;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+  }
+  .timeline {
+    display: grid;
+    grid-template-columns: 110px 1fr;
+    gap: 4px 8px;
+    align-items: center;
+    font-size: 11px;
+  }
+  .timeline .row-label { color: var(--ink); font-weight: 500; }
+  .timeline .months {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    height: 18px;
+    position: relative;
+    border-radius: 3px;
+    overflow: hidden;
+    background: #f3f4f6;
+  }
+  .timeline .month-marker {
+    border-right: 1px solid #e5e7eb;
+    font-size: 9px;
+    color: var(--muted);
+    text-align: center;
+    line-height: 18px;
+  }
+  .timeline .month-marker:last-child { border-right: none; }
+  .timeline-band {
+    position: absolute;
+    top: 2px;
+    bottom: 2px;
+    border-radius: 2px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 9px;
+    color: white;
+    font-weight: 600;
+    opacity: 0.85;
+  }
+  .timeline-header { display: grid; grid-template-columns: repeat(12, 1fr); font-size: 9px; color: var(--muted); margin-bottom: 4px; }
+  .timeline-header div { text-align: center; }
+
+  /* State × Program matrix */
+  .matrix-wrap { overflow-x: auto; }
+  table.matrix { border-collapse: collapse; font-size: 12px; }
+  table.matrix th, table.matrix td {
+    border: 1px solid var(--line); padding: 6px 8px; text-align: center;
+  }
+  table.matrix th { background: #f9fafb; font-weight: 600; font-size: 11px; color: var(--ink); text-transform: none; letter-spacing: 0; }
+  table.matrix th.state-col { text-align: left; min-width: 150px; }
+  table.matrix td.state-cell { text-align: left; font-weight: 500; }
+  table.matrix .check { color: var(--cts); font-weight: 700; font-size: 14px; }
+  table.matrix .check-fdp { color: var(--fdp); }
+  table.matrix .empty { color: #d1d5db; }
+  table.matrix .arr-cell { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 11px; }
+  .program-legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+  .program-legend .item { display: flex; align-items: center; gap: 6px; }
+  .program-legend .check { font-size: 14px; font-weight: 700; }
+</style>
+</head>
+<body>
+<header>
+  <h1>State Nutrition Product Space</h1>
+  <div class="sub">Active ARR snapshot — May 2026 · Source: Cross-Product Report (State Child Nutrition tab) + State Nutrition Product Space</div>
+</header>
+
+<main>
+
+  <div class="caveat">
+    <strong>Data caveats:</strong>
+    (1) Total Active ARR column sums to $16.17M across 46 accounts, but per-product subscription columns sum to $18.21M — the per-product breakdown does not fully reconcile to the state-level Total. State views below use Total Active ARR; product views use per-product columns.
+    (2) Connecticut SDE is listed with Billing State = New Jersey in the source — kept as-is.
+    (3) Document Management shows $0 in subscription column; PDF lists it as a State product but no ARR is attributed in this tab.
+  </div>
+
+  <!-- KPIs -->
+  <div class="row row-4">
+    <div class="card kpi">
+      <div class="label">Total Active ARR</div>
+      <div class="value">$16.17M</div>
+      <div class="meta">Sum of Total Active ARR column</div>
+    </div>
+    <div class="card kpi">
+      <div class="label">Accounts</div>
+      <div class="value">46</div>
+      <div class="meta">across 36 billing states</div>
+    </div>
+    <div class="card kpi">
+      <div class="label">Largest product</div>
+      <div class="value">CTS</div>
+      <div class="meta">$9.97M · 54.7% of product ARR</div>
+    </div>
+    <div class="card kpi">
+      <div class="label">Top account</div>
+      <div class="value">Tennessee</div>
+      <div class="meta">$1.37M total ARR (2 accounts)</div>
+    </div>
+  </div>
+
+  <!-- Top-line: ARR by product -->
+  <div class="row row-2">
+    <div class="card">
+      <h2>ARR by Product</h2>
+      <div class="chart-wrap"><canvas id="productBarChart"></canvas></div>
+      <div class="source-note">Sum of per-product subscription columns. Total: $18.21M (see caveat).</div>
+    </div>
+    <div class="card">
+      <h2>Product Share of Portfolio</h2>
+      <div class="chart-wrap"><canvas id="productPieChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- ARR by State -->
+  <div class="row row-1">
+    <div class="card">
+      <h2>ARR by State (Total Active ARR)</h2>
+      <div class="chart-wrap tall"><canvas id="stateBarChart"></canvas></div>
+      <div class="source-note">Multiple agencies in the same state are summed.</div>
+    </div>
+  </div>
+
+  <!-- State table with product mix -->
+  <div class="row row-1">
+    <div class="card">
+      <h2>Account Detail — ARR by Product</h2>
+      <div class="filter-bar">
+        <input type="text" id="searchInput" placeholder="Search account or state…" style="flex:1; min-width: 220px;">
+        <select id="productFilter">
+          <option value="">All products</option>
+          <option value="CTS">Has CTS</option>
+          <option value="eGrants">Has eGrants</option>
+          <option value="DIS">Has DIS</option>
+          <option value="FDP">Has FDP</option>
+          <option value="MealCounter">Has Meal Counter</option>
+          <option value="LDA">Has LDA</option>
+        </select>
+      </div>
+      <div style="overflow-x:auto;">
+        <table id="accountTable">
+          <thead>
+            <tr>
+              <th data-sort="account">Account</th>
+              <th data-sort="billing_state">State</th>
+              <th data-sort="total_arr" class="num">Total ARR</th>
+              <th data-sort="CTS" class="num">CTS</th>
+              <th data-sort="eGrants" class="num">eGrants</th>
+              <th data-sort="DIS" class="num">DIS</th>
+              <th data-sort="FDP" class="num">FDP</th>
+              <th data-sort="MealCounter" class="num">Meal Counter</th>
+              <th data-sort="LDA" class="num">LDA</th>
+            </tr>
+          </thead>
+          <tbody id="accountTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- State × Program Matrix -->
+  <div class="row row-1">
+    <div class="card">
+      <h2>LINQ Footprint by State × Program</h2>
+      <div class="source-note" style="margin-bottom: 10px;">
+        Capability map — a check (✓) means the state subscribes to a LINQ product that <em>can administer</em> the program. Not a confirmation of actual program participation through LINQ. Universe of states participating in each federal CNP per <a href="https://www.fns.usda.gov/pd/child-nutrition-tables" target="_blank">USDA-FNS Child Nutrition Tables</a> (state-level FY 2021–2025).
+      </div>
+      <div class="program-legend">
+        <div class="item"><span class="check">✓</span> Available via CTS/DIS (SNP, SFSP, CACFP, Admin Reviews)</div>
+        <div class="item"><span class="check check-fdp">✓</span> Available via FDP product (USDA Foods, DoD, TEFAP, CSFP, FDPIR)</div>
+        <div class="item"><span class="empty">—</span> No LINQ product covers this program for this state</div>
+      </div>
+      <div class="matrix-wrap">
+        <table class="matrix" id="programMatrix"></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Roadmap -->
+  <div class="roadmap-section">
+    <div class="card" style="background:#1f2937;color:white;border:none;">
+      <h2 style="color:#9ca3af;margin-bottom:8px;">Product Roadmaps → North Stars</h2>
+      <div style="font-size:13px;color:#d1d5db;">Each lane shows current roadmap items flowing into the product's north star, alongside the seasonality of the programs that product serves. Source: State Nutrition Product Space PDF. <strong style="color:#fbbf24;">Click "Enter edit mode" below, enter the shared password, then click any step or north star to edit. Changes save to the server and are visible to every viewer.</strong></div>
+    </div>
+    <div class="roadmap-toolbar">
+      <span id="editModeBadge" style="padding:3px 10px;border-radius:10px;font-size:10px;font-weight:700;letter-spacing:0.05em;background:#f3f4f6;color:#6b7280;">VIEW ONLY</span>
+      <span style="opacity:0.7;">Shared state — all viewers see the same roadmap. Edits save to the server.</span>
+      <span style="flex:1;"></span>
+      <span class="save-indicator" id="saveIndicator">✓ Saved</span>
+      <button class="toolbar-btn" id="editModeBtn" style="background:#2563eb;border-color:#2563eb;">Enter edit mode</button>
+      <button class="toolbar-btn" id="refreshBtn" title="Pull the latest server state">↻ Refresh</button>
+      <button class="toolbar-btn" id="exportBtn">Export JSON</button>
+      <button class="toolbar-btn" id="importBtn">Import JSON</button>
+      <button class="toolbar-btn" id="resetBtn" title="Discard all server edits and restore defaults">Reset to defaults</button>
+      <input type="file" id="importInput" accept=".json" style="display:none;">
+    </div>
+    <div id="roadmapContainer"></div>
+  </div>
+
+  </div>
+
+</main>
+
+<script>
+const DATA = {"rows": [{"account": "Alabama Department of Education", "cust_id": "C-04750", "total_arr": 1053508.41, "eGrants": 226198.41, "CTS": 523690, "DIS": 0, "FDP": 81000, "MealCounter": 110200, "DocMgmt": 0, "LDA": 45000, "billing_state": "Alabama", "schools": 1, "enrollment": 0}, {"account": "Alaska Department of Education", "cust_id": "C-03884", "total_arr": 381121.6, "eGrants": 199500, "CTS": 0, "DIS": 181621.6, "FDP": 24972.97, "MealCounter": 0, "DocMgmt": 0, "LDA": 0, "billing_state": "Alaska", "schools": 0, "enrollment": 0}, {"account": "Arizona Department of Education", "cust_id": "C-03885", "total_arr": 291637.92, "eGrants": 291637.92, "CTS": 0, "DIS": 0, "FDP": 0, "MealCounter": 0, "DocMgmt": 0, "LDA": 0, "billing_state": "Arizona", "schools": 0, "enrollment": 1132223}, {"account": "Arkansas Department of Human Services", "cust_id": "C-03990", "total_arr": 698743.6, "eGrants": 0, "CTS": 698743.6, "DIS": 0, "FDP": 0, "MealCounter": 0, "DocMgmt": 0, "LDA": 0, "billing_state": "Arkansas", "schools": 40, "enrollment": 0}, {"account": "Colorado Department of Education", "cust_id": "C-02225", "total_arr": 505727, "eGrants": 212180, "CTS": 293547, "DIS": 0, "FDP": 0, "MealCounter": 30750, "DocMgmt": 0, "LDA": 12812.5, "billing_state": "Colorado", "schools": 0, "enrollment": 0}, {"account": "Colorado Department of Public Health and Environment", "cust_id": "C-03913", "total_arr": 112092, "eGrants": 0, "CTS": 112092, "DIS": 0, "FDP": 0, "MealCounter": 0, "DocMgmt": 0, "LDA": 42000, "billing_state": "Colorado", "schools": 0, "enrollment": 0}, {"account": "Connecticut State Department of Education", "cust_id": "C-03914", "total_arr": 621144.02, "eGrants": 374274.02, "CTS": 246870, "DIS": 0, "FDP": 0, "MealCounter": 0, "DocMgmt": 0, "LDA": 11068.5, "billing_state": "New Jersey", "schools": 0, "enrollment": 0}, {"account": "Delaware Department of Education", "cust_id": "C-03889", "total_arr": 338103.17, "eGrants": 168374.42, "CTS": 169728.75, "DIS": 0, "FDP": 0, "MealCounter": 0, "DocMgmt": 0, "LDA": 25278.75, "billing_state": "Delaware", "schools": 0, "enrollment": 141465}, {"account": "Delaware Government Support Services", "cust_id": "C-07292", "total_arr": 84611.25, "eGrants": 0, "CTS": 84611.25, "DIS": 0, "FDP": 27011.25, "MealCounter": 0, "DocMgmt": 0, "LDA": 0, "billing_state": "Delaware", "schools": 0, "enrollment": 0}, {"account": "Georgia Department of Early Care and Learning (DECAL)", "cust_id": "C-03747", "total_arr": 322000, "eGrants": 0, "CTS": 322000, "DIS": 0, "FDP": 0, "MealCounter": 0, "DocMgmt": 0, "LDA": 0, "billing_state": "Georgia", "schools": 0, "enrollment": 0}, {"account": "Hawaii Department of Education", "cust_id": "C-03890", "total_arr": 314688, "eGrants": 163488, "CTS": 0, "DIS": 151200, "FDP": 0, "MealCounter": 0, "DocMgmt": 0, "LDA": 0, "billing_state": "Hawaii", "schools": 296, "enrollment": 165340}, {"account": "Idaho Department of Education", "cust_id": "C-03892", "total_arr": 226164, "eGrants": 0, "CTS": 226164, "DIS": 0, "FDP": 0, "MealCounter": 0, "DocMgmt": 0, "LDA": 90000, "billing_state": "Idaho", "schools": 0, "enrollment": 317555}, {"account": "Iowa Department of Education", "cust_id": "C-03894", "total_arr": 319818, "eGrants": 0, "CTS": 319818, "DIS": 0, "FDP": 0, "MealCounter": 0, "DocMgmt": 0, "LDA": 193955.64, "billing_state": "Iowa", "schools": 0, "enrollment": 0}, {"account": "Kentucky Department of Education", "cust_id": "C-03896", "total_arr": 546279.3, "eGrants": 227079.3, "CTS": 319200, "DIS": 0, "FDP": 0, "MealCounter": 0, "DocMgmt": 0, "LDA": 0, "billing_state": "Kentucky", "schools": 0, "enrollment": 0}, {"account": "Maine Department of Education", "cust_id": "C-03897", "total_arr": 405508.3, "eGrants": 247108.3, "CTS": 0, "DIS": 158400, "FDP": 20400, "MealCounter": 0, "DocMgmt": 0, "LDA": 0, "billing_state": "Maine", "schools": 3, "enrollment": 0}, {"account": "Massachusetts Department of Early Education and Care (EEC)", "cust_id": "C-07171", "total_arr": 78000, "eGrants": 78000, "CTS": 0, "DIS": 0, "FDP": 0, "MealCounter": 0, "DocMgmt": 0, "LDA": 0, "billing_state": "Massachusetts", "schools": 0, "enrollment": 0}, {"account": "Massachusetts Department of Elementary and Secondary Education", "cust_id": "C-06242", "total_arr": 235700, "eGrants": 235700, "CTS": 0, "DIS": 0, "FDP": 0, "MealCounter": 0, "DocMgmt": 0, "LDA": 0, "billing_state": "Massachusetts", "schools": 0, "enrollment": 0}, {"account": "Minnesota Department of Education", "cust_id": "C-03899", "total_arr": 87318, "eGrants": 0, "CTS": 87318, "DIS": 0, "FDP": 0, "MealCounter": 0, "DocMgmt": 0, "LDA": 0, "billing_state": "Minnesota", "schools": 0, "enrollment": 0}, {"account": "Mississippi Department of Education", "cust_id": "C-03898", "total_arr": 509710.4, "eGrants": 269210.4, "CTS": 240500, "DIS": 0, "FDP": 0, "MealCounter": 0, "DocMgmt": 0, "LDA": 0, "billing_state": "Mississippi", "schools": 0, "enrollment": 0}, {"account": "Missouri Department of Education", "cust_id": "C-03916", "total_arr": 125000, "eGrants": 0, "CTS": 125000, "DIS": 0, "FDP": 0, "MealCounter": 0, "DocMgmt": 0, "LDA": 20000, "billing_state": "Missouri", "schools": 0, "enrollment": 500}, {"account": "Missouri Department of Health and Senior Services", "cust_id": "C-06032", "total_arr": 226800, "eGrants": 0, "CTS": 0, "DIS": 226800, "FDP": 0, "MealCounter": 0, "DocMgmt": 0, "LDA": 0, "billing_state": "Missouri", "schools": 0, "enrollment": 0}, {"account": "Montana Department of Public Health and Human Services", "cust_id": "C-06619", "total_arr": 118800, "eGrants": 0, "CTS": 118800, "DIS": 0, "FDP": 0, "MealCounter": 0, "DocMgmt": 0, "LDA": 15000, "billing_state": "Montana", "schools": 0, "enrollment": 0}, {"account": "Montana Office of Public Instruction", "cust_id": "C-03917", "total_arr": 255000, "eGrants": 0, "CTS": 255000, "DIS": 0, "FDP": 55000, "MealCounter": 0, "DocMgmt": 0, "LDA": 7000, "billing_state": "Montana", "schools": 0, "enrollment": 0}, {"account": "Nebraska Department of Education", "cust_id": "C-03900", "total_arr": 303693.44, "eGrants": 0, "CTS": 234554.3, "DIS": 0, "FDP": 0, "MealCounter": 39500, "DocMgmt": 0, "LDA": 33075, "billing_state": "Nebraska", "schools": 0, "enrollment": 329234}, {"account": "Nebraska Department of Health and Human Services", "cust_id": "C-03901", "total_arr": 130068.75, "eGrants": 0, "CTS": 130068.75, "DIS": 0, "FDP": 35805, "MealCounter": 0, "DocMgmt": 0, "LDA": 0, "billing_state": "Nebraska", "schools": 0, "enrollment": 0}, {"account": "Nevada Department of Agriculture", "cust_id": "C-03902", "total_arr": 364195.25, "eGrants": 0, "CTS": 364195.25, "DIS": 0, "FDP": 68134.5, "MealCounter": 32900, "DocMgmt": 0, "LDA": 27000, "billing_state": "Nevada", "schools": 0, "enrollment": 0}, {"account": "Nevada Department of Education", "cust_id": "C-05979", "total_arr": 167216.28, "eGrants": 167216.28, "CTS": 0, "DIS": 0, "FDP": 0, "MealCounter": 0, "DocMgmt": 0, "LDA": 0, "billing_state": "Nevada", "schools": 0, "enrollment": 0}, {"account": "New Jersey Department of Agriculture", "cust_id": "C-06150", "total_arr": 322000, "eGrants": 0, "CTS": 322000, "DIS": 0, "FDP": 0, "MealCounter": 0, "DocMgmt": 0, "LDA": 0, "billing_state": "New Jersey", "schools": 0, "enrollment": 0}, {"account": "New Mexico Public Education Department", "cust_id": "C-03903", "total_arr": 94710, "eGrants": 0, "CTS": 94710, "DIS": 0, "FDP": 0, "MealCounter": 0, "DocMgmt": 0, "LDA": 0, "billing_state": "New Mexico", "schools": 0, "enrollment": 0}, {"account": "North Carolina Department of Public Instruction", "cust_id": "C-03904", "total_arr": 738545.92, "eGrants": 288970.04, "CTS": 449575.88, "DIS": 0, "FDP": 0, "MealCounter": 78750, "DocMgmt": 0, "LDA": 9867.38, "billing_state": "North Carolina", "schools": 1, "enrollment": 1541722}, {"account": "North Dakota Department of Public Instruction", "cust_id": "C-02533", "total_arr": 356400, "eGrants": 0, "CTS": 356400, "DIS": 0, "FDP": 192000, "MealCounter": 0, "DocMgmt": 0, "LDA": 54000, "billing_state": "North Dakota", "schools": 0, "enrollment": 0}, {"account": "Ohio Department of Education", "cust_id": "C-03908", "total_arr": 650700, "eGrants": 0, "CTS": 650700, "DIS": 0, "FDP": 451000, "MealCounter": 0, "DocMgmt": 0, "LDA": 92250, "billing_state": "Ohio", "schools": 0, "enrollment": 0}, {"account": "Pennsylvania Department of Education", "cust_id": "C-03909", "total_arr": 333800, "eGrants": 0, "CTS": 333800, "DIS": 0, "FDP": 0, "MealCounter": 0, "DocMgmt": 0, "LDA": 15000, "billing_state": "Pennsylvania", "schools": 0, "enrollment": 0}, {"account": "Rhode Island Department of Education", "cust_id": "C-03910", "total_arr": 170611.88, "eGrants": 170611.88, "CTS": 0, "DIS": 0, "FDP": 0, "MealCounter": 0, "DocMgmt": 0, "LDA": 0, "billing_state": "Rhode Island", "schools": 0, "enrollment": 0}, {"account": "South Carolina Department of Education", "cust_id": "C-03911", "total_arr": 644530.47, "eGrants": 251530.47, "CTS": 393000, "DIS": 0, "FDP": 0, "MealCounter": 109249.53, "DocMgmt": 0, "LDA": 37636.2, "billing_state": "South Carolina", "schools": 0, "enrollment": 0}, {"account": "South Dakota Department of Education", "cust_id": "C-03912", "total_arr": 252300, "eGrants": 0, "CTS": 252300, "DIS": 0, "FDP": 64900, "MealCounter": 0, "DocMgmt": 0, "LDA": 4700, "billing_state": "South Dakota", "schools": 0, "enrollment": 141888}, {"account": "State of Washington Superintendent Of Public Instruction", "cust_id": "C-03926", "total_arr": 217730, "eGrants": 0, "CTS": 217730, "DIS": 0, "FDP": 385650, "MealCounter": 0, "DocMgmt": 0, "LDA": 0, "billing_state": "Washington", "schools": 0, "enrollment": 0}, {"account": "Tennessee Department of Education", "cust_id": "C-03919", "total_arr": 1076000, "eGrants": 312000, "CTS": 287100, "DIS": 0, "FDP": 0, "MealCounter": 0, "DocMgmt": 0, "LDA": 60000, "billing_state": "Tennessee", "schools": 0, "enrollment": 1006752}, {"account": "Tennessee Department of Human Services (DHS)", "cust_id": "C-03920", "total_arr": 294800, "eGrants": 0, "CTS": 294800, "DIS": 0, "FDP": 0, "MealCounter": 0, "DocMgmt": 0, "LDA": 22000, "billing_state": "Tennessee", "schools": 0, "enrollment": 0}, {"account": "Texas Department of Agriculture", "cust_id": "C-03921", "total_arr": 590000, "eGrants": 0, "CTS": 590000, "DIS": 0, "FDP": 24000, "MealCounter": 0, "DocMgmt": 0, "LDA": 0, "billing_state": "Texas", "schools": 0, "enrollment": 0}, {"account": "Utah State Office of Education", "cust_id": "C-03922", "total_arr": 216641, "eGrants": 0, "CTS": 0, "DIS": 216641, "FDP": 0, "MealCounter": 0, "DocMgmt": 0, "LDA": 0, "billing_state": "Utah", "schools": 0, "enrollment": 0}, {"account": "Virginia Department of Education", "cust_id": "C-03924", "total_arr": 382800, "eGrants": 0, "CTS": 382800, "DIS": 0, "FDP": 0, "MealCounter": 0, "DocMgmt": 0, "LDA": 20000, "billing_state": "Virginia", "schools": 0, "enrollment": 0}, {"account": "Virginia Department of Health (VDH)", "cust_id": "C-03925", "total_arr": 108363.6, "eGrants": 0, "CTS": 108363.6, "DIS": 0, "FDP": 0, "MealCounter": 0, "DocMgmt": 0, "LDA": 15000, "billing_state": "Virginia", "schools": 0, "enrollment": 0}, {"account": "West Virginia Department of Education", "cust_id": "C-03927", "total_arr": 230297, "eGrants": 230297, "CTS": 0, "DIS": 0, "FDP": 0, "MealCounter": 0, "DocMgmt": 0, "LDA": 0, "billing_state": "West Virginia", "schools": 0, "enrollment": 280748}, {"account": "Wisconsin Department of Public Instruction", "cust_id": "C-03928", "total_arr": 129570, "eGrants": 0, "CTS": 0, "DIS": 129570, "FDP": 95235, "MealCounter": 0, "DocMgmt": 0, "LDA": 0, "billing_state": "Wisconsin", "schools": 2, "enrollment": 814202}, {"account": "Wyoming Department of Education", "cust_id": "C-03929", "total_arr": 542544.05, "eGrants": 182469.65, "CTS": 360074.4, "DIS": 0, "FDP": 46921.35, "MealCounter": 13786.5, "DocMgmt": 0, "LDA": 43445.85, "billing_state": "Wyoming", "schools": 0, "enrollment": 0}], "totals": {"eGrants": 4295846.09, "CTS": 9965254.780000001, "DIS": 1064232.6, "FDP": 1572030.07, "MealCounter": 415136.03, "DocMgmt": 0, "LDA": 896089.82}, "grand": 18208589.39};
+const PRODUCTS = ["CTS","eGrants","DIS","FDP","MealCounter","DocMgmt","LDA"];
+const PRODUCT_COLORS = {
+  CTS: "#2563eb", eGrants: "#059669", DIS: "#7c3aed",
+  FDP: "#d97706", MealCounter: "#dc2626", DocMgmt: "#6b7280", LDA: "#0891b2"
+};
+const fmt = v => "$" + Math.round(v).toLocaleString();
+const fmtShort = v => v >= 1e6 ? "$" + (v/1e6).toFixed(2) + "M" : v >= 1e3 ? "$" + Math.round(v/1e3) + "K" : "$" + Math.round(v);
+
+// Product totals
+const productTotals = {};
+PRODUCTS.forEach(p => productTotals[p] = DATA.rows.reduce((s,r) => s + (r[p]||0), 0));
+
+// Bar: ARR by product
+new Chart(document.getElementById("productBarChart"), {
+  type: "bar",
+  data: {
+    labels: PRODUCTS,
+    datasets: [{
+      data: PRODUCTS.map(p => productTotals[p]),
+      backgroundColor: PRODUCTS.map(p => PRODUCT_COLORS[p]),
+      borderRadius: 4
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: { callbacks: { label: ctx => fmt(ctx.parsed.y) } }
+    },
+    scales: {
+      y: { ticks: { callback: v => fmtShort(v) }, grid: { color: "#f3f4f6" } },
+      x: { grid: { display: false } }
+    }
+  }
+});
+
+// Pie: product share
+new Chart(document.getElementById("productPieChart"), {
+  type: "doughnut",
+  data: {
+    labels: PRODUCTS,
+    datasets: [{
+      data: PRODUCTS.map(p => productTotals[p]),
+      backgroundColor: PRODUCTS.map(p => PRODUCT_COLORS[p]),
+      borderWidth: 2,
+      borderColor: "#fff"
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { position: "right", labels: { font: { size: 12 } } },
+      tooltip: { callbacks: { label: ctx => `${ctx.label}: ${fmt(ctx.parsed)} (${(ctx.parsed/Object.values(productTotals).reduce((a,b)=>a+b,0)*100).toFixed(1)}%)` } }
+    }
+  }
+});
+
+// Bar: ARR by state (using Total Active ARR)
+const stateMap = {};
+DATA.rows.forEach(r => { stateMap[r.billing_state] = (stateMap[r.billing_state]||0) + (r.total_arr||0); });
+const sortedStates = Object.entries(stateMap).sort((a,b) => b[1]-a[1]);
+new Chart(document.getElementById("stateBarChart"), {
+  type: "bar",
+  data: {
+    labels: sortedStates.map(s=>s[0]),
+    datasets: [{
+      data: sortedStates.map(s=>s[1]),
+      backgroundColor: "#2563eb",
+      borderRadius: 3
+    }]
+  },
+  options: {
+    indexAxis: "y",
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: { callbacks: { label: ctx => fmt(ctx.parsed.x) } }
+    },
+    scales: {
+      x: { ticks: { callback: v => fmtShort(v) }, grid: { color: "#f3f4f6" } },
+      y: { grid: { display: false }, ticks: { font: { size: 11 } } }
+    }
+  }
+});
+
+// Table
+let sortKey = "total_arr";
+let sortDir = -1;
+function renderTable() {
+  const search = document.getElementById("searchInput").value.toLowerCase();
+  const filter = document.getElementById("productFilter").value;
+  let rows = DATA.rows.slice();
+  if (search) rows = rows.filter(r =>
+    (r.account||"").toLowerCase().includes(search) ||
+    (r.billing_state||"").toLowerCase().includes(search)
+  );
+  if (filter) rows = rows.filter(r => (r[filter]||0) > 0);
+  rows.sort((a,b) => {
+    const av = a[sortKey], bv = b[sortKey];
+    if (typeof av === "string") return sortDir * (av||"").localeCompare(bv||"");
+    return sortDir * ((av||0) - (bv||0));
+  });
+  const tbody = document.getElementById("accountTbody");
+  tbody.innerHTML = rows.map(r => `
+    <tr>
+      <td>${r.account}</td>
+      <td>${r.billing_state||""}</td>
+      <td class="num"><strong>${fmt(r.total_arr)}</strong></td>
+      <td class="num">${r.CTS ? fmt(r.CTS) : "—"}</td>
+      <td class="num">${r.eGrants ? fmt(r.eGrants) : "—"}</td>
+      <td class="num">${r.DIS ? fmt(r.DIS) : "—"}</td>
+      <td class="num">${r.FDP ? fmt(r.FDP) : "—"}</td>
+      <td class="num">${r.MealCounter ? fmt(r.MealCounter) : "—"}</td>
+      <td class="num">${r.LDA ? fmt(r.LDA) : "—"}</td>
+    </tr>
+  `).join("");
+}
+document.querySelectorAll("#accountTable th").forEach(th => {
+  th.addEventListener("click", () => {
+    const k = th.dataset.sort;
+    if (sortKey === k) sortDir *= -1; else { sortKey = k; sortDir = typeof DATA.rows[0][k] === "string" ? 1 : -1; }
+    renderTable();
+  });
+});
+document.getElementById("searchInput").addEventListener("input", renderTable);
+document.getElementById("productFilter").addEventListener("change", renderTable);
+renderTable();
+
+// ===================== ROADMAP + SEASONALITY + EDITING =====================
+
+// Default roadmap data (source: State Nutrition Product Space PDF)
+const DEFAULT_ROADMAPS = {
+  CTS: {
+    label: "CTS",
+    colorClass: "cts",
+    arrPill: "$9.97M ARR · 26 state clients",
+    desc: "Core child nutrition claims & compliance platform · End user: State agency administrators",
+    steps: [
+      "Modernize codebase (platform-level structure)",
+      "Modernize UI",
+      "Fully digitize administrative review",
+      "Enable feature flagging",
+      "Enable analytic eventing",
+      "Fold in DIS",
+      "Integrate claiming down to LSN",
+    ],
+    northstar: "SaaS model, productized as one CNP solution / platform. No more manual processes. Claiming integrated down to the district level. Individual modules can be added / activated for states in a single repo using feature flagging. WCAG accessibility guidelines met.\n\nSolution proposed at onsite in Denver: BPM + ERP model.",
+    seasons: [
+      { label: "SNP (NSLP/SBP/SSO)", start: 8, end: 6, color: "#2563eb", note: "School-year cycle, claims submitted monthly" },
+      { label: "SFSP", start: 5, end: 9, color: "#dc2626", note: "Summer; risky to deploy May–Sept" },
+      { label: "CACFP", start: 10, end: 10, color: "#7c3aed", note: "12-month Oct–Oct; renewals & config late summer" },
+      { label: "Admin Reviews", start: 1, end: 12, color: "#6b7280", note: "Year-round" },
+    ],
+  },
+  DIS: {
+    label: "DIS",
+    colorClass: "dis",
+    arrPill: "$1.06M ARR · 5 state clients",
+    desc: "Same JTBD as CTS, on a separate codebase · End user: State agency administrators",
+    steps: [
+      "Build DIS features not in CTS into \"new\" CTS",
+      "Migrate DIS customers onto unified CNP solution",
+    ],
+    northstar: "One unified CNP platform — DIS features absorbed into modernized CTS so all state customers run on the same SaaS solution with feature-flagged modules.",
+    seasons: [
+      { label: "SNP (NSLP/SBP/SSO)", start: 8, end: 6, color: "#2563eb", note: "School-year cycle, claims submitted monthly" },
+      { label: "SFSP", start: 5, end: 9, color: "#dc2626", note: "Summer" },
+      { label: "CACFP", start: 10, end: 10, color: "#7c3aed", note: "12-month Oct–Oct" },
+    ],
+  },
+  FDP: {
+    label: "FDP",
+    colorClass: "fdp",
+    arrPill: "$1.57M ARR (per-product) · LINQ FDP + legacy",
+    desc: "Food Distribution Program — USDA Foods inventory, allocation, ordering · End users: SA administrators, RAs, Processors",
+    steps: [
+      "Deliver LINQ FDP to customers promised LINQ FDP",
+      "Deliver LINQ FDP update enabling LSN integration",
+    ],
+    northstar: "Enable states and school districts to link commodity planning with menu planning. LINQ owns both ends of the vertical (state-side commodity planning and district-side menu planning).",
+    seasons: [
+      { label: "Setup new PY", start: 10, end: 12, color: "#d97706", note: "Roll over contracts, distribute entitlements" },
+      { label: "Surveys (P&A)", start: 1, end: 2, color: "#0891b2", note: "States create & send out P&A surveys" },
+      { label: "Orders / EOY", start: 3, end: 6, color: "#059669", note: "Place orders, EOY for prior year" },
+      { label: "Shipments / RA orders", start: 7, end: 6, color: "#7c3aed", note: "Year-round receive/allocate" },
+    ],
+  },
+  eGrants: {
+    label: "eGrants",
+    colorClass: "egrants",
+    arrPill: "$4.30M ARR · 13+ state clients",
+    desc: "State grants management · End users: State grant admins + District/school grantees",
+    steps: [
+      "Massachusetts roadmap (service-level recovery)",
+      "Admin Tools upsell — self-serve grant configuration",
+      "Data collection: conditional formatting / validation rules",
+      "Clone / duplicate grant writers",
+      "Interactive dashboards",
+    ],
+    northstar: "Integrate state grants with the district ERP that receives them — LINQ owns both eGrants and the K-12 ERP. States become fully self-serve, reducing support tickets and customer failures. Extend grant management to use cases outside K-12 education.",
+    seasons: [
+      { label: "Grant rollouts", start: 6, end: 7, color: "#dc2626", note: "June/July — high activity, risky for major releases" },
+      { label: "Active grant cycle", start: 8, end: 11, color: "#059669", note: "Applications, awards, monitoring" },
+      { label: "Build for next year", start: 12, end: 3, color: "#0891b2", note: "Winter build window" },
+      { label: "Closeout / planning", start: 4, end: 5, color: "#6b7280", note: "Final reports, prep" },
+    ],
+  },
+  "Meal Counter": {
+    label: "Meal Counter",
+    colorClass: "mc",
+    arrPill: "$415K ARR · 6 state clients",
+    desc: "Point-of-service meal counts for SFSP (summer) · End users: District/sponsor staff, site workers",
+    steps: [
+      "Finish build-out of \"blue\" updated LINQ UI standards",
+      "Ensure compliance / security enhancements delivered into green",
+      "Josh F. temporary roadmap (pre-departure)",
+    ],
+    northstar: "Productized AI POC opportunity — Meal Counter as a path to productized AI in the State Nutrition portfolio.",
+    seasons: [
+      { label: "SFSP active", start: 5, end: 9, color: "#dc2626", note: "Used May–Sept; risky to deploy during" },
+      { label: "Off-season / build", start: 10, end: 4, color: "#6b7280", note: "Build & release window" },
+    ],
+  },
+  LDA: {
+    label: "LINQ Data Analytics (LDA)",
+    colorClass: "lda",
+    arrPill: "$896K ARR",
+    desc: "Self-service analytics over CTS data · End user: State agency administrators / program directors",
+    steps: [],
+    roadmapNote: "Roadmap not captured in source materials — to be defined.",
+    northstar: "Built in as an available upsell across all State products — every state will want this; some are currently building it themselves.",
+    seasons: [],
+    seasonsNote: "Not seasonal — analytics layer used year-round.",
+  },
+  "Document Management": {
+    label: "Document Management",
+    colorClass: "doc",
+    arrPill: "$0 attributed in this tab",
+    desc: "HIPAA-bound document storage · revenue attributed to State per PDF",
+    steps: [],
+    roadmapNote: "Roadmap and north star not captured in source materials — to be defined.",
+    northstar: "To be defined with product leadership.",
+    seasons: [],
+    seasonsNote: "Not seasonal — document storage used year-round.",
+  },
+};
+
+// =================== API-backed storage (Vercel KV) ===================
+const API_URL = "/api/roadmap";
+const EDIT_TOKEN_KEY = "stateNutritionDashboard_editToken"; // sessionStorage
+
+function getEditToken() {
+  try { return sessionStorage.getItem(EDIT_TOKEN_KEY) || null; } catch { return null; }
+}
+function setEditToken(t) {
+  try { if (t) sessionStorage.setItem(EDIT_TOKEN_KEY, t); else sessionStorage.removeItem(EDIT_TOKEN_KEY); } catch {}
+}
+function isEditMode() { return !!getEditToken(); }
+
+async function loadRoadmaps() {
+  let parsed = {};
+  try {
+    const resp = await fetch(API_URL, { cache: "no-store" });
+    if (resp.ok) parsed = await resp.json();
+    else console.warn("Load failed:", resp.status, await resp.text());
+  } catch(e) {
+    console.warn("Load network error:", e);
+    showToast("Could not load saved roadmap from server. Showing defaults.", "error");
+  }
+  const merged = JSON.parse(JSON.stringify(DEFAULT_ROADMAPS));
+  if (parsed && typeof parsed === "object") {
+    Object.keys(parsed).forEach(k => {
+      if (merged[k]) {
+        if (Array.isArray(parsed[k].steps)) merged[k].steps = parsed[k].steps;
+        if (typeof parsed[k].northstar === "string") merged[k].northstar = parsed[k].northstar;
+      }
+    });
+  }
+  return merged;
+}
+
+let ROADMAPS = JSON.parse(JSON.stringify(DEFAULT_ROADMAPS)); // synchronous default until load completes
+
+// Debounce-save: collapse multiple rapid edits into one POST
+let _saveTimer = null;
+function scheduleSave() {
+  clearTimeout(_saveTimer);
+  _saveTimer = setTimeout(saveRoadmaps, 400);
+}
+
+async function saveRoadmaps() {
+  const token = getEditToken();
+  if (!token) {
+    showToast("View mode — enter edit password to save changes.", "error");
+    return;
+  }
+  const toSave = {};
+  Object.keys(ROADMAPS).forEach(k => {
+    toSave[k] = { steps: ROADMAPS[k].steps, northstar: ROADMAPS[k].northstar };
+  });
+  try {
+    const resp = await fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
+      body: JSON.stringify(toSave),
+    });
+    if (resp.status === 401) {
+      setEditToken(null);
+      updateEditModeUI();
+      showToast("Edit password rejected. Try entering it again.", "error");
+      return;
+    }
+    if (!resp.ok) {
+      const body = await resp.text();
+      showToast("Save failed: " + body, "error");
+      return;
+    }
+    const ind = document.getElementById("saveIndicator");
+    if (ind) {
+      ind.classList.add("show");
+      clearTimeout(window._saveIndTimer);
+      window._saveIndTimer = setTimeout(() => ind.classList.remove("show"), 1200);
+    }
+  } catch(e) {
+    showToast("Save network error: " + e.message, "error");
+  }
+}
+
+function showToast(msg, kind) {
+  let t = document.getElementById("dashToast");
+  if (!t) {
+    t = document.createElement("div");
+    t.id = "dashToast";
+    t.style.cssText = "position:fixed;bottom:20px;left:50%;transform:translateX(-50%);padding:10px 16px;border-radius:6px;font-size:13px;z-index:9999;box-shadow:0 4px 12px rgba(0,0,0,0.15);transition:opacity 0.2s;";
+    document.body.appendChild(t);
+  }
+  t.style.background = kind === "error" ? "#7f1d1d" : "#065f46";
+  t.style.color = "white";
+  t.textContent = msg;
+  t.style.opacity = "1";
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => { t.style.opacity = "0"; }, 3000);
+}
+
+function updateEditModeUI() {
+  const btn = document.getElementById("editModeBtn");
+  const badge = document.getElementById("editModeBadge");
+  if (!btn || !badge) return;
+  if (isEditMode()) {
+    btn.textContent = "Exit edit mode";
+    badge.textContent = "EDIT MODE";
+    badge.style.background = "#dcfce7";
+    badge.style.color = "#166534";
+    document.body.classList.add("edit-mode");
+  } else {
+    btn.textContent = "Enter edit mode";
+    badge.textContent = "VIEW ONLY";
+    badge.style.background = "#f3f4f6";
+    badge.style.color = "#6b7280";
+    document.body.classList.remove("edit-mode");
+  }
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+}
+
+const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+
+function renderSeasonality(rm) {
+  if (!rm.seasons || rm.seasons.length === 0) {
+    return `<div class="seasonality">
+      <h4>Seasonality</h4>
+      <div style="font-size:11px;color:var(--muted);font-style:italic;">${escapeHtml(rm.seasonsNote || "Not seasonal.")}</div>
+    </div>`;
+  }
+  const header = `<div></div><div class="timeline-header">${MONTHS.map(m=>`<div>${m}</div>`).join("")}</div>`;
+  const rows = rm.seasons.map(s => {
+    // Build band(s). If end >= start, single band. Else two bands (wraps year).
+    let bands = "";
+    if (s.end >= s.start) {
+      const left = ((s.start - 1) / 12) * 100;
+      const width = ((s.end - s.start + 1) / 12) * 100;
+      bands = `<div class="timeline-band" style="left:${left}%;width:${width}%;background:${s.color};" title="${escapeHtml(s.note || "")}">${escapeHtml(s.label)}</div>`;
+    } else {
+      // Wraps: start..Dec, then Jan..end
+      const left1 = ((s.start - 1) / 12) * 100;
+      const width1 = ((12 - s.start + 1) / 12) * 100;
+      const width2 = (s.end / 12) * 100;
+      bands = `<div class="timeline-band" style="left:${left1}%;width:${width1}%;background:${s.color};" title="${escapeHtml(s.note || "")}">${escapeHtml(s.label)}</div>` +
+              `<div class="timeline-band" style="left:0%;width:${width2}%;background:${s.color};" title="${escapeHtml(s.note || "")}"></div>`;
+    }
+    const monthCells = MONTHS.map(() => `<div class="month-marker"></div>`).join("");
+    return `<div class="row-label">${escapeHtml(s.label)}</div>
+      <div class="months">${monthCells}${bands}</div>`;
+  }).join("");
+  return `<div class="seasonality">
+    <h4>Seasonality — programs this product serves</h4>
+    <div class="timeline">
+      <div></div>
+      <div class="timeline-header">${MONTHS.map(m=>`<div>${m}</div>`).join("")}</div>
+      ${rows}
+    </div>
+  </div>`;
+}
+
+function renderRoadmap(key, rm) {
+  const cc = rm.colorClass;
+  const stepsHtml = rm.steps.length === 0
+    ? `<div style="font-size:12px;color:var(--muted);font-style:italic;padding:6px;">${escapeHtml(rm.roadmapNote || "No roadmap items yet — click + to add.")}</div>`
+    : rm.steps.map((s, i) => `
+        <div class="step ${cc}" data-idx="${i}">
+          <span class="step-text" contenteditable="true" data-field="step" data-key="${escapeHtml(key)}" data-idx="${i}">${escapeHtml(s)}</span>
+          <button class="delete-btn" data-action="delete-step" data-key="${escapeHtml(key)}" data-idx="${i}" title="Remove this step">×</button>
+        </div>
+        ${i < rm.steps.length - 1 ? '<span class="arrow">→</span>' : ''}
+      `).join("");
+
+  return `
+    <div class="product-roadmap" data-key="${escapeHtml(key)}">
+      <h3>
+        <span style="width:10px;height:10px;background:var(--${cc});border-radius:50%;display:inline-block;"></span>
+        ${escapeHtml(rm.label)} <span class="arr-pill">${escapeHtml(rm.arrPill)}</span>
+      </h3>
+      <div class="source-note">${escapeHtml(rm.desc)}</div>
+      <div class="swimlane">
+        <div class="lane">
+          <h4>Roadmap (current → next) <span class="editable-hint">click any step to edit · × to remove · + to add</span></h4>
+          <div class="step-chain">
+            ${stepsHtml}
+            ${rm.steps.length > 0 ? '<span class="arrow">→</span>' : ''}
+            <button class="add-step-btn" data-action="add-step" data-key="${escapeHtml(key)}">+ Add step</button>
+          </div>
+        </div>
+        <div class="lane">
+          <h4>North Star <span class="editable-hint">click to edit</span></h4>
+          <div class="northstar">
+            <div class="label"><span class="star">★</span> North Star</div>
+            <div contenteditable="true" data-field="northstar" data-key="${escapeHtml(key)}">${escapeHtml(rm.northstar)}</div>
+          </div>
+        </div>
+      </div>
+      ${renderSeasonality(rm)}
+    </div>
+  `;
+}
+
+function renderAllRoadmaps() {
+  const container = document.getElementById("roadmapContainer");
+  container.innerHTML = Object.keys(ROADMAPS).map(k => renderRoadmap(k, ROADMAPS[k])).join("");
+  attachRoadmapHandlers();
+}
+
+function attachRoadmapHandlers() {
+  // Editable text — only writable in edit mode
+  document.querySelectorAll('#roadmapContainer [contenteditable="true"]').forEach(el => {
+    // Toggle contenteditable based on edit mode
+    el.setAttribute("contenteditable", isEditMode() ? "true" : "false");
+
+    el.addEventListener("blur", () => {
+      if (!isEditMode()) return;
+      const key = el.dataset.key;
+      const field = el.dataset.field;
+      const value = el.innerText.trim();
+      let changed = false;
+      if (field === "northstar") {
+        if (ROADMAPS[key].northstar !== value) { ROADMAPS[key].northstar = value; changed = true; }
+      } else if (field === "step") {
+        const idx = parseInt(el.dataset.idx, 10);
+        if (!isNaN(idx) && ROADMAPS[key].steps[idx] !== undefined && ROADMAPS[key].steps[idx] !== value) {
+          ROADMAPS[key].steps[idx] = value;
+          changed = true;
+        }
+      }
+      if (changed) scheduleSave();
+    });
+    el.addEventListener("keydown", e => {
+      if (e.key === "Enter" && el.dataset.field === "step") { e.preventDefault(); el.blur(); }
+    });
+  });
+  // Add step
+  document.querySelectorAll('[data-action="add-step"]').forEach(btn => {
+    btn.addEventListener("click", () => {
+      if (!isEditMode()) { showToast("Enter edit mode to add steps.", "error"); return; }
+      const key = btn.dataset.key;
+      ROADMAPS[key].steps.push("New step");
+      renderAllRoadmaps();
+      scheduleSave();
+      setTimeout(() => {
+        const newEl = document.querySelector(`[data-field="step"][data-key="${CSS.escape(key)}"][data-idx="${ROADMAPS[key].steps.length-1}"]`);
+        if (newEl) { newEl.focus(); document.execCommand && document.execCommand("selectAll", false, null); }
+      }, 50);
+    });
+  });
+  // Delete step
+  document.querySelectorAll('[data-action="delete-step"]').forEach(btn => {
+    btn.addEventListener("click", () => {
+      if (!isEditMode()) { showToast("Enter edit mode to remove steps.", "error"); return; }
+      const key = btn.dataset.key;
+      const idx = parseInt(btn.dataset.idx, 10);
+      if (confirm("Remove this roadmap step?")) {
+        ROADMAPS[key].steps.splice(idx, 1);
+        renderAllRoadmaps();
+        scheduleSave();
+      }
+    });
+  });
+}
+
+// Toolbar buttons
+document.getElementById("editModeBtn").addEventListener("click", () => {
+  if (isEditMode()) {
+    setEditToken(null);
+    updateEditModeUI();
+    renderAllRoadmaps();
+    showToast("Edit mode exited. View-only.", "ok");
+  } else {
+    const pw = prompt("Enter the edit password:");
+    if (!pw) return;
+    setEditToken(pw);
+    updateEditModeUI();
+    renderAllRoadmaps();
+    showToast("Edit mode on. Click any step or north star to edit.", "ok");
+  }
+});
+document.getElementById("refreshBtn").addEventListener("click", async () => {
+  ROADMAPS = await loadRoadmaps();
+  renderAllRoadmaps();
+  showToast("Refreshed from server.", "ok");
+});
+document.getElementById("resetBtn").addEventListener("click", async () => {
+  if (!isEditMode()) { showToast("Enter edit mode to reset.", "error"); return; }
+  if (!confirm("Discard ALL saved edits on the server and restore defaults from the source PDF? This affects every viewer.")) return;
+  ROADMAPS = JSON.parse(JSON.stringify(DEFAULT_ROADMAPS));
+  renderAllRoadmaps();
+  await saveRoadmaps();
+  showToast("Reset to defaults.", "ok");
+});
+document.getElementById("exportBtn").addEventListener("click", () => {
+  const data = {};
+  Object.keys(ROADMAPS).forEach(k => { data[k] = { steps: ROADMAPS[k].steps, northstar: ROADMAPS[k].northstar }; });
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "state_nutrition_roadmap_edits.json";
+  a.click();
+  URL.revokeObjectURL(url);
+});
+document.getElementById("importBtn").addEventListener("click", () => {
+  if (!isEditMode()) { showToast("Enter edit mode to import.", "error"); return; }
+  document.getElementById("importInput").click();
+});
+document.getElementById("importInput").addEventListener("change", e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async ev => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      // Apply to ROADMAPS structure
+      Object.keys(data).forEach(k => {
+        if (ROADMAPS[k]) {
+          if (Array.isArray(data[k].steps)) ROADMAPS[k].steps = data[k].steps;
+          if (typeof data[k].northstar === "string") ROADMAPS[k].northstar = data[k].northstar;
+        }
+      });
+      renderAllRoadmaps();
+      await saveRoadmaps();
+      showToast("Edits imported and saved to server.", "ok");
+    } catch(err) { showToast("Could not parse JSON: " + err.message, "error"); }
+  };
+  reader.readAsText(file);
+});
+
+// Initial load: render defaults, then fetch from server and re-render
+renderAllRoadmaps();
+updateEditModeUI();
+loadRoadmaps().then(rm => { ROADMAPS = rm; renderAllRoadmaps(); });
+
+// ===================== STATE × PROGRAM MATRIX =====================
+
+// Programs and which LINQ products can administer them (from State Nutrition Product Space PDF)
+const PROGRAMS = [
+  { code: "NSLP",  label: "NSLP",  full: "National School Lunch Program",   products: ["CTS","DIS"], group: "snp" },
+  { code: "SBP",   label: "SBP",   full: "School Breakfast Program",        products: ["CTS","DIS"], group: "snp" },
+  { code: "SSO",   label: "SSO",   full: "Seamless Summer Option",          products: ["CTS","DIS"], group: "snp" },
+  { code: "SFSP",  label: "SFSP",  full: "Summer Food Service Program",     products: ["CTS","DIS","MealCounter","FDP"], group: "summer" },
+  { code: "CACFP", label: "CACFP", full: "Child & Adult Care Food Program", products: ["CTS","DIS","FDP"], group: "care" },
+  { code: "FDP",   label: "USDA Foods", full: "USDA Food Distribution Program", products: ["FDP"], group: "fdp" },
+  { code: "DoD",   label: "DoD Fresh", full: "DoD Fresh Fruit & Vegetable Program", products: ["FDP"], group: "fdp" },
+  { code: "TEFAP", label: "TEFAP", full: "The Emergency Food Assistance Program", products: ["FDP"], group: "fdp" },
+  { code: "CSFP",  label: "CSFP",  full: "Commodity Supplemental Food Program", products: ["FDP"], group: "fdp" },
+  { code: "FDPIR", label: "FDPIR", full: "Food Distribution Program on Indian Reservations", products: ["FDP"], group: "fdp" },
+];
+
+function buildMatrix() {
+  // Roll up by state: which products does the state subscribe to (sum of agency subscriptions)?
+  const stateProducts = {};
+  const stateARR = {};
+  DATA.rows.forEach(r => {
+    const s = r.billing_state;
+    if (!stateProducts[s]) stateProducts[s] = new Set();
+    PRODUCTS.forEach(p => {
+      if ((r[p] || 0) > 0) stateProducts[s].add(p);
+    });
+    stateARR[s] = (stateARR[s] || 0) + (r.total_arr || 0);
+  });
+
+  const states = Object.keys(stateProducts).sort((a,b) => stateARR[b] - stateARR[a]);
+  const table = document.getElementById("programMatrix");
+  let html = "<thead><tr><th class='state-col'>State</th><th class='arr-cell'>Total ARR</th>";
+  PROGRAMS.forEach(pr => {
+    html += `<th title="${escapeHtml(pr.full)}">${escapeHtml(pr.label)}</th>`;
+  });
+  html += "</tr></thead><tbody>";
+  states.forEach(s => {
+    html += `<tr><td class="state-cell">${escapeHtml(s)}</td><td class="arr-cell">${fmtShort(stateARR[s])}</td>`;
+    PROGRAMS.forEach(pr => {
+      const has = pr.products.some(p => stateProducts[s].has(p));
+      if (has) {
+        const isFdp = pr.group === "fdp";
+        html += `<td><span class="check ${isFdp ? "check-fdp" : ""}">✓</span></td>`;
+      } else {
+        html += `<td><span class="empty">—</span></td>`;
+      }
+    });
+    html += "</tr>";
+  });
+  html += "</tbody>";
+  table.innerHTML = html;
+}
+buildMatrix();
+</script>
+</body>
+</html>
